@@ -29,7 +29,7 @@ ARCH=$(detect_arch)
 QT_MIN_VERSION="6.5.0"
 
 # BUILD_CONFIG (Debug|Release, default Debug) and QT_ROOT_DIR (the Qt toolchain
-# dir; empty auto-detects under ~/Qt) are read from the environment.
+# dir; empty searches ~/Qt first, then system Qt) are read from the environment.
 BUILD_CONFIG="${BUILD_CONFIG:-Debug}"
 QT_ROOT_DIR="${QT_ROOT_DIR:-}"
 
@@ -40,7 +40,7 @@ print_help() {
     echo "  clean: Remove everything configure.sh writes (deps, build files, build.env, cmake_cmd.txt)"
     echo "Environment variables:"
     echo "  BUILD_CONFIG=Debug|Release: CMake build type (default: Debug)"
-    echo "  QT_ROOT_DIR=path: Qt toolchain dir to use directly (eg. ~/Qt/6.8.3/gcc_arm64); empty auto-detects under ~/Qt"
+    echo "  QT_ROOT_DIR=path: Qt toolchain dir to use directly (eg. ~/Qt/6.8.3/gcc_arm64); empty searches ~/Qt first, then system Qt"
 }
 
 check_command() {
@@ -392,8 +392,35 @@ get_themes() {
     rm -rf ./bin/base/themes/.git
 }
 
+is_arch_linux() (
+    [[ "$PLATFORM" == linux && -r /etc/os-release ]] || return 1
+    source /etc/os-release
+    [[ "${ID:-}" == arch || " ${ID_LIKE:-} " == *" arch "* ]]
+)
+
 install_build_tools() {
-    if [[ "$PLATFORM" == "linux" ]]; then
+    if is_arch_linux; then
+        local -a required=(gcc git cmake ninja curl unzip patchelf xcb-util-cursor libglvnd mesa)
+        if [[ -z "$QT_ROOT_DIR" ]]; then
+            QT_ROOT=$(find_qt)
+            if [[ -n "$QT_ROOT" ]]; then
+                QT_ROOT_DIR=$(find_qtpath)
+            fi
+            if [[ -z "$QT_ROOT_DIR" ]]; then
+                required+=(qt6-base qt6-tools qt6-websockets)
+                QT_ROOT_DIR=/usr
+            fi
+        fi
+
+        local -a missing=()
+        local pkg
+        for pkg in "${required[@]}"; do
+            pacman -Q "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+        done
+        if (( ${#missing[@]} )); then
+            sudo pacman -S --needed "${missing[@]}"
+        fi
+    elif [[ "$PLATFORM" == "linux" ]]; then
         local -a pkgs=()
         command -v ninja    >/dev/null 2>&1 || pkgs+=(ninja-build)
         command -v patchelf >/dev/null 2>&1 || pkgs+=(patchelf)
