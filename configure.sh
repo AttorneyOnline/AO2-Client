@@ -331,7 +331,9 @@ get_discordrpc() {
 
 get_qtapng() {
     echo "Checking for Qt apng plugin..."
-    apng_build_dir="./qtapng/plugins/imageformats"
+    local apng_commit="7e0eb099a0cf030b09d64489893966314d02dad0"
+    local apng_dir="./qtapng/$apng_commit"
+    local apng_build_dir="$apng_dir/plugins/imageformats"
     imageformats_dir="./bin/imageformats"
     APNG_LIB=""
     if [[ "$PLATFORM" == "windows" ]]; then
@@ -347,16 +349,17 @@ get_qtapng() {
 
     apng_dst_path="${imageformats_dir}/${APNG_LIB}"
 
-    if [ -f "$apng_dst_path" ]; then
-        echo "Qt apng plugin is installed."
-        return 0
+    if [[ ! -d "$apng_dir/.git" ]]; then
+        git init "$apng_dir"
+        git -C "$apng_dir" remote add origin https://github.com/jdpurcell/QtApng.git
     fi
 
-    if [ ! -d "./qtapng" ]; then
-        git clone https://github.com/jurplel/QtApng.git ./qtapng
+    if [[ "$(git -C "$apng_dir" rev-parse --verify HEAD 2>/dev/null)" != "$apng_commit" ]]; then
+        git -C "$apng_dir" fetch --depth 1 origin "$apng_commit"
+        git -C "$apng_dir" checkout --detach "$apng_commit"
     fi
 
-    cd ./qtapng
+    cd "$apng_dir"
 
     $CMAKE . \
         -G Ninja \
