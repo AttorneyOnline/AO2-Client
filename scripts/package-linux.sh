@@ -18,7 +18,7 @@ if [ ! -f "./bin/AttorneyOnline.bin" ]; then
 fi
 
 mkdir -p "${QT_ROOT_DIR}/plugins/imageformats"
-cp ./qtapng/plugins/imageformats/libqapng.so "${QT_ROOT_DIR}/plugins/imageformats/"
+cp ./bin/imageformats/libqapng.so "${QT_ROOT_DIR}/plugins/imageformats/"
 
 ### Dynamic build (expects system Qt at runtime)
 (
