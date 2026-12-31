@@ -213,7 +213,11 @@ get_zip() {
     fi
 
     # First, check that all the specified files exist in the zip archive
-    zip_listing=$(unzip -l "$tmp_zip")
+    if [[ "$PLATFORM" == "windows" ]]; then
+        zip_listing=$(7z l -slt "$tmp_zip" | tr '\\' '/')
+    else
+        zip_listing=$(unzip -l "$tmp_zip")
+    fi
     for arg in "$@" ; do
         src_file="${arg%%:*}"
         if ! grep -q "$src_file" <<< "$zip_listing"; then
@@ -229,7 +233,11 @@ get_zip() {
 
         mkdir -p "$dst_dir"
 
-        unzip -o -j "$tmp_zip" "$src_file" -d "$dst_dir"
+        if [[ "$PLATFORM" == "windows" ]]; then
+            7z e -y "-o$dst_dir" "$tmp_zip" "$src_file"
+        else
+            unzip -o -j "$tmp_zip" "$src_file" -d "$dst_dir"
+        fi
 
         shift
     done
@@ -544,7 +552,11 @@ configure() {
     echo "Using Ninja: $NINJA"
 
     check_command curl --help || { echo "Command curl not found. Aborting"; exit 1; }
-    check_command command -v unzip || { echo "Command unzip not found. Aborting"; exit 1; }
+    local extractor=unzip
+    if [[ "$PLATFORM" == "windows" ]]; then
+        extractor=7z
+    fi
+    check_command command -v "$extractor" || { echo "Command $extractor not found. Aborting"; exit 1; }
 
     mkdir -p ./tmp/
     mkdir -p ./lib/
