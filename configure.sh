@@ -544,7 +544,7 @@ configure() {
     echo "Using Ninja: $NINJA"
 
     check_command curl --help || { echo "Command curl not found. Aborting"; exit 1; }
-    check_command unzip --help || { echo "Command unzip not found. Aborting"; exit 1; }
+    check_command command -v unzip || { echo "Command unzip not found. Aborting"; exit 1; }
 
     mkdir -p ./tmp/
     mkdir -p ./lib/
